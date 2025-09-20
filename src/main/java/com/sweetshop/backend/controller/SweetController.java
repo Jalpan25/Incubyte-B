@@ -1,3 +1,4 @@
+// Complete SweetController.java - REPLACE your current controller
 package com.sweetshop.backend.controller;
 
 import com.sweetshop.backend.dto.SweetRequest;
@@ -25,9 +26,8 @@ public class SweetController {
     }
 
     @PostMapping
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasAuthority('ROLE_ADMIN')")
     public ResponseEntity<?> addSweet(@Valid @RequestBody SweetRequest request) {
-        // Remove manual BindingResult handling - let GlobalExceptionHandler handle validation errors
         try {
             Sweet sweet = sweetService.addSweet(request);
             return ResponseEntity.status(HttpStatus.CREATED).body(sweet);
@@ -39,7 +39,7 @@ public class SweetController {
     }
 
     @GetMapping
-    @PreAuthorize("hasRole('USER') or hasRole('ADMIN')")
+    @PreAuthorize("hasAuthority('ROLE_USER') or hasAuthority('ROLE_ADMIN')")
     public ResponseEntity<List<Sweet>> getAllSweets(
             @RequestParam(required = false) String name,
             @RequestParam(required = false) String category,
@@ -55,7 +55,7 @@ public class SweetController {
     }
 
     @GetMapping("/search")
-    @PreAuthorize("hasRole('USER') or hasRole('ADMIN')")
+    @PreAuthorize("hasAuthority('ROLE_USER') or hasAuthority('ROLE_ADMIN')")
     public ResponseEntity<List<Sweet>> searchSweets(
             @RequestParam(required = false) String name,
             @RequestParam(required = false) String category,
@@ -67,9 +67,8 @@ public class SweetController {
     }
 
     @PutMapping("/{id}")
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasAuthority('ROLE_ADMIN')")
     public ResponseEntity<?> updateSweet(@PathVariable Long id, @Valid @RequestBody SweetRequest request) {
-        // Remove manual BindingResult handling - let GlobalExceptionHandler handle validation errors
         try {
             Sweet sweet = sweetService.updateSweet(id, request);
             return ResponseEntity.ok(sweet);
@@ -84,7 +83,7 @@ public class SweetController {
     }
 
     @DeleteMapping("/{id}")
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasAuthority('ROLE_ADMIN')")
     public ResponseEntity<Void> deleteSweet(@PathVariable Long id) {
         try {
             sweetService.deleteSweet(id);
@@ -94,6 +93,47 @@ public class SweetController {
                 return ResponseEntity.notFound().build();
             }
             return ResponseEntity.badRequest().build();
+        }
+    }
+
+    // MISSING: Purchase endpoint
+    @PostMapping("/{id}/purchase")
+    @PreAuthorize("hasAuthority('ROLE_USER') or hasAuthority('ROLE_ADMIN')")
+    public ResponseEntity<?> purchaseSweet(@PathVariable Long id) {
+        try {
+            Sweet sweet = sweetService.purchaseSweet(id);
+            return ResponseEntity.ok(sweet);
+        } catch (RuntimeException e) {
+            if (e.getMessage().contains("not found")) {
+                return ResponseEntity.notFound().build();
+            }
+            Map<String, String> error = new HashMap<>();
+            error.put("error", e.getMessage());
+            return ResponseEntity.badRequest().body(error);
+        }
+    }
+
+    // MISSING: Restock endpoint
+    @PostMapping("/{id}/restock")
+    @PreAuthorize("hasAuthority('ROLE_ADMIN')")
+    public ResponseEntity<?> restockSweet(@PathVariable Long id, @RequestBody Map<String, Integer> request) {
+        try {
+            Integer quantity = request.get("quantity");
+            if (quantity == null || quantity <= 0) {
+                Map<String, String> error = new HashMap<>();
+                error.put("error", "Invalid quantity");
+                return ResponseEntity.badRequest().body(error);
+            }
+
+            Sweet sweet = sweetService.restockSweet(id, quantity);
+            return ResponseEntity.ok(sweet);
+        } catch (RuntimeException e) {
+            if (e.getMessage().contains("not found")) {
+                return ResponseEntity.notFound().build();
+            }
+            Map<String, String> error = new HashMap<>();
+            error.put("error", e.getMessage());
+            return ResponseEntity.badRequest().body(error);
         }
     }
 }

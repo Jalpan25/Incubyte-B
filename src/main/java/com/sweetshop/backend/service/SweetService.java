@@ -1,19 +1,13 @@
+// Complete SweetService.java - REPLACE your current service
 package com.sweetshop.backend.service;
 
 import com.sweetshop.backend.dto.SweetRequest;
 import com.sweetshop.backend.entity.Sweet;
 import com.sweetshop.backend.repository.SweetRepository;
-import jakarta.validation.Valid;
-import org.springframework.http.ResponseEntity;
-import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
-import org.springframework.web.bind.MethodArgumentNotValidException;
-import org.springframework.web.bind.annotation.*;
 
 import java.math.BigDecimal;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 
 @Service
 public class SweetService {
@@ -73,6 +67,23 @@ public class SweetService {
     public List<Sweet> searchSweets(String name, String category, BigDecimal minPrice, BigDecimal maxPrice) {
         return sweetRepository.findByFilters(name, category, minPrice, maxPrice);
     }
-}
 
-// 5. Complete Sweet Controller
+    // MISSING: Purchase sweet method
+    public Sweet purchaseSweet(Long id) {
+        Sweet sweet = getSweetById(id);
+
+        if (sweet.getQuantity() <= 0) {
+            throw new RuntimeException("Sweet is out of stock");
+        }
+
+        sweet.setQuantity(sweet.getQuantity() - 1);
+        return sweetRepository.save(sweet);
+    }
+
+    // MISSING: Restock sweet method
+    public Sweet restockSweet(Long id, Integer quantity) {
+        Sweet sweet = getSweetById(id);
+        sweet.setQuantity(sweet.getQuantity() + quantity);
+        return sweetRepository.save(sweet);
+    }
+}
